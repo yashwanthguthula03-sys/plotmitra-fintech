@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { CompassLayer } from './layers/CompassLayer';
 import { SetbackLayer } from './layers/SetbackLayer';
 import { ConstraintSimulationLayer } from './layers/ConstraintSimulationLayer';
-// Assuming you extracted these too:
 import { RoadAccessLayer } from './layers/RoadAccessLayer'; 
 import { GeometryLayer } from './layers/GeometryLayer';
 import { BlueprintDimensionLines } from './layers/BlueprintDimensionLines';
@@ -25,7 +24,6 @@ export default function BlueprintCanvas({ geometry, northSide }) {
   const fs = Math.max(geometry.baseScale * 0.035, 3);
   const offset = geometry.baseScale * 0.12;
 
-  // Z-Index ordering is handled implicitly by SVG render order (Top to Bottom = Back to Front)
   return (
     <div className="relative w-full h-full flex items-center justify-center">
       <CompassLayer northAngle={northAngle} />
