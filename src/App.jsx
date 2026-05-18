@@ -3,42 +3,44 @@ import { AnimatePresence, motion } from 'framer-motion';
 import SurveyEngine from './components/tools/survey/SurveyEngine';
 import CostEstimator from './components/CostEstimator';
 import FinanceEngine from './components/tools/finance/FinanceEngine';
-import FinalReport from "./components/tools/report/FinalReport";
+import FinalReport from './components/tools/report/FinalReport';
 
-function LocalWorkflowStepper({ steps, activeStep, onStepClick }) {
+function WorkflowStepper({ steps, activeStep, onStepClick }) {
   const activeIndex = steps.findIndex(s => s.id === activeStep);
 
   return (
-    <div className="w-full bg-[#0A0D14] border-b border-gray-800/60 sticky top-16 z-40 overflow-x-auto hide-scrollbar">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 min-w-[600px]">
-        <div className="flex items-center justify-between relative">
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-[2px] bg-gray-800/50 z-0"></div>
+    <div className="w-full bg-[#0A0D14] border-b border-gray-800/60 sticky top-14 z-40 overflow-x-auto print:hidden">
+      <div className="px-4 sm:px-6 lg:px-8 py-4 min-w-max md:min-w-[768px] mx-auto max-w-7xl">
+        <div className="flex items-center justify-between relative px-4">
+          
+          {/* Horizontal progress baselines */}
+          <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-gray-800/40 z-0 mx-8"></div>
           <div 
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-blue-500 transition-all duration-500 z-0 shadow-[0_0_10px_rgba(59,130,246,0.5)]" 
-            style={{ width: `${(activeIndex / (steps.length - 1)) * 100}%` }}
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-blue-600 transition-all duration-500 z-0 mx-8" 
+            style={{ width: `calc(${(activeIndex / (steps.length - 1)) * 100}% - 16px)` }}
           ></div>
 
           {steps.map((step, index) => {
-            const isActive = index === activeIndex;
+            const isActive = step.id === activeStep;
             const isCompleted = index < activeIndex;
 
             return (
               <button
                 key={step.id}
                 onClick={() => onStepClick(step.id)}
-                className="relative z-10 flex flex-col items-center group outline-none focus:outline-none"
+                className="relative z-10 flex flex-col items-center group outline-none focus:outline-none transition-colors"
               >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-200 ${
                   isActive 
-                    ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.6)] ring-4 ring-[#0A0D14]' 
+                    ? 'bg-blue-600 text-white ring-4 ring-[#05070A]' 
                     : isCompleted 
-                      ? 'bg-emerald-500 text-white ring-4 ring-[#0A0D14]' 
-                      : 'bg-gray-800 text-gray-400 ring-4 ring-[#0A0D14]'
+                      ? 'bg-emerald-600 text-white ring-4 ring-[#05070A]' 
+                      : 'bg-[#0A0D14] text-gray-500 border border-gray-800 ring-4 ring-[#05070A]'
                 }`}>
                   {isCompleted ? '✓' : index + 1}
                 </div>
-                <span className={`mt-2 text-[10px] uppercase tracking-wider font-semibold transition-colors ${
-                  isActive ? 'text-blue-400' : isCompleted ? 'text-gray-300' : 'text-gray-600'
+                <span className={`mt-2 text-[10px] uppercase tracking-wider font-bold transition-colors whitespace-nowrap ${
+                  isActive ? 'text-blue-500' : isCompleted ? 'text-gray-400' : 'text-gray-600'
                 }`}>
                   {step.label}
                 </span>
@@ -52,53 +54,109 @@ function LocalWorkflowStepper({ steps, activeStep, onStepClick }) {
 }
 
 export default function App() {
-  const [activeStep, setActiveStep] = useState('survey'); 
+  const [activeStep, setActiveStep] = useState('survey');
+
+  // Stateful core containers passing downstream context
+  const [plotData, setPlotData] = useState({ 
+    areaSqYds: 0, 
+    areaSqFt: 0, 
+    buildableSqFt: 0,
+    location: "Hyderabad, Telangana" 
+  });
+  
+  const [costData, setCostData] = useState({ 
+    builtAreaSqFt: 0, 
+    tierClass: "Premium Finish", 
+    totalEstimatedCost: 0 
+  });
+  
+  const [financeData, setFinanceData] = useState({ 
+    principalAmount: 0, 
+    interestRate: 8.5, 
+    tenureYears: 20, 
+    computedEMI: 0, 
+    totalInterestPayable: 0, 
+    debtServiceRatio: 0 
+  });
 
   const WORKFLOW_STEPS = [
-    { id: 'survey', label: 'Survey Engine' },
-    { id: 'cost', label: 'Construction Estimation' },
-    { id: 'finance', label: 'Financing' },
-    { id: 'report', label: 'Final Dossier' }
+    { id: 'survey', label: '1. Site Boundary' },
+    { id: 'cost', label: '2. Cost Estimation' },
+    { id: 'finance', label: '3. Capital Leverage' },
+    { id: 'report', label: '4. Summary Dossier' }
   ];
 
-  const pageVariants = {
-    initial: { opacity: 0, y: 12, filter: 'blur(2px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.3, ease: 'easeOut' } },
-    exit: { opacity: 0, y: -8, filter: 'blur(2px)', transition: { duration: 0.15 } }
+  // Bridge functions to merge child state variations seamlessly
+  const handleSurveyUpdate = (data) => {
+    setPlotData({
+      areaSqYds: data.areaSqYds,
+      areaSqFt: data.areaSqFt,
+      buildableSqFt: data.buildableSqFt,
+      location: data.location
+    });
   };
 
   return (
-    <div className="min-h-screen bg-[#05070A] text-gray-200 font-sans selection:bg-blue-500/30 print:bg-white overflow-x-hidden">
+    <div className="min-h-screen bg-[#05070A] text-gray-200 font-sans selection:bg-blue-500/20 print:bg-white overflow-x-hidden antialiased">
+      {/* Structural Navigation Bar */}
       <nav className="bg-[#0A0D14] border-b border-gray-800/60 sticky top-0 z-50 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16 items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]">P</div>
-            <span className="text-lg font-bold tracking-tight text-gray-100">PlotMitra</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-14 items-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white text-sm">P</div>
+            <span className="text-base font-bold tracking-tight text-gray-100">PlotMitra</span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-[10px] text-gray-400 border border-gray-700 bg-gray-800/50 px-2 py-1 rounded uppercase tracking-widest font-bold flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Auto Saved Locally
+          <div className="flex items-center">
+            <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-500 bg-emerald-950/30 px-2.5 py-1 rounded-full border border-emerald-900/40">
+              Auto-Saved Locally
             </span>
           </div>
         </div>
       </nav>
 
-      <LocalWorkflowStepper steps={WORKFLOW_STEPS} activeStep={activeStep} onStepClick={setActiveStep} />
+      {/* Synchronized Linear Stepper */}
+      <WorkflowStepper steps={WORKFLOW_STEPS} activeStep={activeStep} onStepClick={setActiveStep} />
 
-      <main className="pt-8 pb-24 px-4 sm:px-6 lg:px-8 relative max-w-7xl mx-auto">
+      {/* Main Context Stage */}
+      <main className="pt-6 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <AnimatePresence mode="wait">
-          <motion.div
-            key={activeStep}
-            variants={pageVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
+          <motion.div 
+            key={activeStep} 
+            initial={{ opacity: 0, y: 8 }} 
+            animate={{ opacity: 1, y: 0 }} 
+            exit={{ opacity: 0, y: -6 }} 
+            transition={{ duration: 0.2 }} 
             className="w-full"
           >
-            {activeStep === 'survey' && <SurveyEngine />}
-            {activeStep === 'cost' && <CostEstimator />}
-            {activeStep === 'finance' && <FinanceEngine />}
-            {activeStep === 'report' && <FinalReport />}
+            {/* Step 1: Physical Survey & Bound Verification */}
+            {activeStep === 'survey' && (
+              <SurveyEngine onUpdate={handleSurveyUpdate} />
+            )}
+
+            {/* Step 2: Context-Aware Structural Cost Calculation */}
+            {activeStep === 'cost' && (
+              <CostEstimator 
+                onUpdate={setCostData} 
+                defaultPlotArea={plotData.areaSqFt} 
+                defaultBuildableArea={plotData.buildableSqFt} 
+              />
+            )}
+
+            {/* Step 3: Capital Lending & Financial Exposure Simulation */}
+            {activeStep === 'finance' && (
+              <FinanceEngine 
+                onUpdate={setFinanceData} 
+                defaultPrincipal={costData.totalEstimatedCost} 
+              />
+            )}
+
+            {/* Step 4: Final Compiled Project Evaluation Blueprint */}
+            {activeStep === 'report' && (
+              <FinalReport 
+                plot={plotData} 
+                construction={costData} 
+                finance={financeData} 
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
